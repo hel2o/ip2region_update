@@ -7,7 +7,7 @@
   3. 更新 ip2region_update/README.md 里的版本号 / 探针时间 / 覆盖率并推送 main
   4. `./sync.sh` 同步 3 台机器 7 个目录并重载 4 个服务，最后 curl `https://network.clifford.cn/xdb/info` 确认 version/builtAt
 - Release 说明只写**日期 + 覆盖范围 + 文件名/md5**，不要写变更明细（他要求过）。
-- GitHub 没装 gh CLI：用 `git credential fill` 取 token 走 GitHub API，curl 必须带 `-L`。
+- GitHub 没装 gh CLI：用 `git credential fill` 取 token 走 GitHub API，curl 必须带 `-L --ssl-no-revoke`（Windows schannel 吊销检查离线会 CRYPT_E_REVOCATION_OFFLINE）。
 - 全量构建命令：`NO_PROXY=qifu.baidu.com,opendata.baidu.com,ispip.m27.tech ./build/ip2region.exe all`，约 20~45 分钟（看百度接口延迟），真实请求只有几千（缓存命中 99%+）。
 
 ## 自定义规则
