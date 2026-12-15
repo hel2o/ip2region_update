@@ -4,7 +4,7 @@
 融合多个数据源补齐省市、区县与运营商信息，**全量覆盖 42.9 亿个 IPv4 地址**。
 
 **数据文件在 [Releases](../../releases) 页面下载**（每版一个 `ip2region_<版本>.xdb`，约 60MB），
-仓库本身不存放 xdb。当前最新版本 **20261204**。
+仓库本身不存放 xdb。当前最新版本 **20261215**。
 
 > 版本号取自库内探针（见下文「版本识别」），文件名即版本，下载最新 Release 里的 xdb 即可。
 
@@ -27,7 +27,7 @@ Go 查询示例（官方 binding）：
 ```go
 import "github.com/lionsoul2014/ip2region/binding/golang/xdb"
 
-searcher, _ := xdb.NewWithFileOnly("ip2region_20261204.xdb")
+searcher, _ := xdb.NewWithFileOnly("ip2region_20261215.xdb")
 defer searcher.Close()
 
 region, _ := searcher.SearchByStr("14.215.177.38")
@@ -47,7 +47,7 @@ parts := strings.SplitN(region, "|", 6)
 ```go
 region, _ := searcher.SearchByStr("255.255.255.255")
 // 老库返回 "纯真网络|||||保留地址"
-// 本库返回 "|20261204|2026-12-04 14:08|||"（省位=版本日期，市位=生成时刻）
+// 本库返回 "|20261215|2026-12-15 11:51|||"（省位=版本日期，市位=生成时刻）
 ```
 
 加载端可据此判断当前加载的是哪一版数据。
@@ -77,10 +77,10 @@ region, _ := searcher.SearchByStr("255.255.255.255")
 | 字段 | 覆盖率 |
 |---|---|
 | 省 | 99.51% |
-| 市 | 98.04% |
-| 区县 | 43.99% |
-| 乡镇 | 11.24% |
-| ISP | 96.26% |
+| 市 | 98.03% |
+| 区县 | 43.97% |
+| 乡镇 | 11.25% |
+| ISP | 96.25% |
 
 - 国内 IP 约 4.06 亿（占 IPv4 全域 9.5%），划分为约 149 万个归属段
 - 乡镇覆盖率低是数据源天花板——没有任何公开源提供乡镇级数据
