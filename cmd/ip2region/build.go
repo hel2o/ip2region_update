@@ -45,6 +45,9 @@ func runBuild(args []string) error {
 		if n := sanitizeSegments(segs); n > 0 {
 			log.Printf("清洗字段（水印/重复层级）: %d 段", n)
 		}
+		if n := washNoisyGeoCN(segs); n > 0 {
+			log.Printf("清洗碎片化区县（GeoCN 噪声）: %d 段", n)
+		}
 
 		// 版本探针：255.255.255.255 写成 |YYYYMMDD|时刻|||（标准 6 段、国家留空），
 		// 加载端据此识别库版本。txt 路径（merge 产物）已在 merge 阶段注入；这里覆盖 -from db 的直出路径。
