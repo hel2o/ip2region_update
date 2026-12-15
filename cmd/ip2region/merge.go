@@ -54,6 +54,9 @@ func runMerge(args []string) error {
 	if n := sanitizeSegments(merged); n > 0 {
 		log.Printf("清洗字段（水印/重复层级）: %d 段", n)
 	}
+	if n := washNoisyGeoCN(merged); n > 0 {
+		log.Printf("清洗碎片化区县（GeoCN 噪声）: %d 段", n)
+	}
 	merged = geo.Compact(merged)
 
 	// 版本探针：把 255.255.255.255（广播地址，永不命中真实 IP）单独切出来，

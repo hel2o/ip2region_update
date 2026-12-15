@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/hel2o/ip2region/internal/geo"
 	"github.com/hel2o/ip2region/internal/regions"
 )
@@ -32,6 +34,58 @@ func cleanGeo(g *geo.GeoInfo) bool {
 		g.County = ""
 	}
 	return *g != before
+}
+
+// washNoisyGeoCN 清掉 GeoCN 在同一 /24 内给出的碎片化区县，返回被改动的段数。
+//
+// GeoCN 的区县编码是按小片段填的：一个 /24 里常被切成几十个 2~6 IP 的小段，
+// 每个小段给一个不同的区县（典型：106.61.159.0/24 出现盘龙/寻甸/五华/西山/东川…15 个区县，
+// 百度只说"昆明市"）。256 个 IP 不可能横跨 5 个以上区县，判定为噪声：
+// 清空区县和镇，保留市。
+//
+// 例外：中国移动的号段池，城市/区县本来就随 SIM 归属变化（一个 /24 里三个市都正常），
+// 这是真数据，不能洗。
+func washNoisyGeoCN(segs []geo.Segment) int {
+	type blockStat struct {
+		segs     int
+		counties map[string]struct{}
+	}
+	blocks := make(map[uint32]*blockStat, 8192)
+	for i := range segs {
+		if segs[i].Geo.Country != "中国" {
+			continue
+		}
+		b := segs[i].Start >> 8
+		st := blocks[b]
+		if st == nil {
+			st = &blockStat{counties: make(map[string]struct{})}
+			blocks[b] = st
+		}
+		st.segs++
+		if c := segs[i].Geo.County; c != "" {
+			st.counties[c] = struct{}{}
+		}
+	}
+	n := 0
+	for i := range segs {
+		g := &segs[i].Geo
+		if g.Country != "中国" {
+			continue
+		}
+		if g.County == "" {
+			continue
+		}
+		st := blocks[segs[i].Start>>8]
+		if st.segs < 10 || len(st.counties) < 5 {
+			continue
+		}
+		if strings.Contains(g.ISP, "移动") {
+			continue
+		}
+		g.County, g.Town = "", ""
+		n++
+	}
+	return n
 }
 
 // sanitizeSegments 就地清洗全部段，返回被改动的段数。

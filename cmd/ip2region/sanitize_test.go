@@ -61,3 +61,64 @@ func TestCleanGeo(t *testing.T) {
 		}
 	}
 }
+
+// TestWashNoisyGeoCN 覆盖 GeoCN 碎片化区县清洗：
+// 一个 /24 里被切成 ≥10 段且出现 ≥5 个不同区县 → 判噪声，清掉区县；移动池子不动。
+func TestWashNoisyGeoCN(t *testing.T) {
+	base := uint32(0x6A3D9F00) // 106.61.159.0
+	var segs []geo.Segment
+	// 同一 /24 切成 12 个 2-IP 小段，12 个不同区县
+	for i := 0; i < 12; i++ {
+		s := base + uint32(i*2)
+		segs = append(segs, geo.Segment{
+			Start: s, End: s + 1,
+			Geo: geo.GeoInfo{Country: "中国", Province: "云南省", City: "昆明市",
+				County: []string{"盘龙区", "五华区", "西山区", "东川区", "嵩明县", "寻甸回族彝族自治县",
+					"呈贡区", "晋宁区", "安宁市", "富民县", "宜良县", "石林彝族自治县"}[i], ISP: "中国电信"},
+		})
+	}
+	// 另一个 /24：3 个区县，属正常，不动
+	base2 := uint32(0x01020300)
+	for i := 0; i < 3; i++ {
+		s := base2 + uint32(i*8)
+		segs = append(segs, geo.Segment{
+			Start: s, End: s + 7,
+			Geo: geo.GeoInfo{Country: "中国", Province: "广东省", City: "广州市",
+				County: []string{"天河区", "越秀区", "海珠区"}[i], ISP: "中国电信"},
+		})
+	}
+	// 移动池子：同样碎片化，但不清
+	base3 := uint32(0xDF685000) // 223.104.80.0
+	for i := 0; i < 12; i++ {
+		s := base3 + uint32(i*2)
+		segs = append(segs, geo.Segment{
+			Start: s, End: s + 1,
+			Geo: geo.GeoInfo{Country: "中国", Province: "广东省", City: "广州市",
+				County: []string{"天河区", "越秀区", "海珠区", "白云区", "番禺区", "荔湾区",
+					"黄埔区", "花都区", "南沙区", "从化区", "增城区", "天河区"}[i], ISP: "中国移动"},
+		})
+	}
+
+	n := washNoisyGeoCN(segs)
+	if n != 12 {
+		t.Fatalf("应清洗 12 段，实际 %d", n)
+	}
+	for i := 0; i < 12; i++ {
+		if segs[i].Geo.County != "" {
+			t.Fatalf("电信段区县应被清空: %+v", segs[i].Geo)
+		}
+		if segs[i].Geo.City != "昆明市" {
+			t.Fatalf("市应保留: %+v", segs[i].Geo)
+		}
+	}
+	for i := 12; i < 15; i++ {
+		if segs[i].Geo.County == "" {
+			t.Fatalf("正常 /24 不该被洗: %+v", segs[i].Geo)
+		}
+	}
+	for i := 15; i < 27; i++ {
+		if segs[i].Geo.County == "" {
+			t.Fatalf("移动池子不该被洗: %+v", segs[i].Geo)
+		}
+	}
+}
